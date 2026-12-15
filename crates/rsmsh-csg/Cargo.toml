@@ -1,0 +1,20 @@
+[package]
+name = "rsmsh-csg"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+rsmsh-runtime.workspace = true
+rsmsh-exact.workspace = true
+geometry-predicates.workspace = true
+rustc-hash.workspace = true
+
+[dev-dependencies]
+rsmsh-testutil.workspace = true
+num-rational = "0.4"
+num-traits = "0.2"
+
+[lints]
+workspace = true

@@ -10,7 +10,7 @@ selector refines only its target), which is robust to absolute counts. Run with
 import math
 
 import numpy as np
-import rapidmesh as rm
+import rsmsh as rm
 
 
 def _box(maxh, setup=None, **mesh_kw):

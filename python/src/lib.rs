@@ -1,7 +1,7 @@
-//! Python bindings: a thin layer over the `rapidmesh` crate. Every call maps
+//! Python bindings: a thin layer over the `rsmsh` crate. Every call maps
 //! to one call of the Rust API; this file only converts arguments and turns
 //! results into numpy arrays and dicts. The Python classes in
-//! `python_src/rapidmesh/geometry.py` add the docstrings and the attribute
+//! `python_src/rsmsh/geometry.py` add the docstrings and the attribute
 //! style on top.
 
 // The pyo3 0.22 method macros convert every `PyResult` error into itself.
@@ -11,7 +11,7 @@
 
 #[cfg(feature = "mem")]
 #[global_allocator]
-static ALLOC: rapidmesh_exact::mem::Counting = rapidmesh_exact::mem::Counting;
+static ALLOC: rsmsh_runtime::mem::Counting = rsmsh_runtime::mem::Counting;
 
 // mimalloc: faster than the system allocator under the parallel stages
 // and about a fifth less resident memory on large meshes.
@@ -23,12 +23,13 @@ use numpy::{IntoPyArray, PyArray1, PyArray2, PyArray3};
 use pyo3::exceptions::{PyIOError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList};
-use rapidmesh::shapes::{Shape, Sheet};
-use rapidmesh::{
+use rsmsh::rspool;
+use rsmsh::shapes::{Shape, Sheet};
+use rsmsh::{
     EdgeCut, EdgePick, MeshOptions, Object, PointClass, Scope, SheetRef, Solid, SurfaceFace,
     SurfaceOptions, TriTopology, NONE,
 };
-use rapidmesh_exact::vector::V3;
+use rsmsh_exact::vector::V3;
 use std::collections::BTreeMap;
 
 /// Edge endpoints, the triangles beside each edge and their tags.
@@ -42,7 +43,7 @@ mod errors {
     // The macro checks a pyo3 feature this crate does not declare.
     #![allow(unexpected_cfgs)]
     pyo3::create_exception!(
-        rapidmesh,
+        rsmsh,
         MeshError,
         pyo3::exceptions::PyValueError,
         "A geometry the mesher cannot mesh; the message says where and what to repair."
@@ -50,11 +51,26 @@ mod errors {
 }
 use errors::MeshError;
 
-fn py_err(e: rapidmesh::Error) -> PyErr {
+/// Set the number of threads for subsequent calls. Zero selects the available parallelism.
+#[pyfunction]
+fn set_threads(py: Python<'_>, threads: usize) -> PyResult<()> {
+    Ok(py.allow_threads(|| rspool::hold(threads))?)
+}
+
+fn run<T: Send>(py: Python<'_>, f: impl FnOnce() -> T + Send) -> PyResult<T> {
+    py.allow_threads(|| {
+        if rspool::is_lent() {
+            return Ok(f());
+        }
+        Ok(rspool::install(rspool::held(0)?, f))
+    })
+}
+
+fn py_err(e: rsmsh::Error) -> PyErr {
     match e {
-        rapidmesh::Error::Invalid(m) => PyValueError::new_err(m),
-        rapidmesh::Error::Mesh(m) => MeshError::new_err(m),
-        rapidmesh::Error::Io(e) => PyIOError::new_err(e.to_string()),
+        rsmsh::Error::Invalid(m) => PyValueError::new_err(m),
+        rsmsh::Error::Mesh(m) => MeshError::new_err(m),
+        rsmsh::Error::Io(e) => PyIOError::new_err(e.to_string()),
     }
 }
 
@@ -155,11 +171,7 @@ fn index_dict<'py, K: ToPyObject>(
     Ok(d)
 }
 
-fn sets_dict<'py>(
-    py: Python<'py>,
-    s: &rapidmesh::Sets,
-    cells: bool,
-) -> PyResult<Bound<'py, PyDict>> {
+fn sets_dict<'py>(py: Python<'py>, s: &rsmsh::Sets, cells: bool) -> PyResult<Bound<'py, PyDict>> {
     let d = PyDict::new_bound(py);
     if cells {
         d.set_item("cells", index_dict(py, &s.cells)?)?;
@@ -172,7 +184,7 @@ fn sets_dict<'py>(
 }
 
 /// The labels of a mesh as (solids, tag_labels, face_names, edge_names).
-fn labels_of<'py>(py: Python<'py>, l: &rapidmesh::Labels) -> PyResult<Bound<'py, PyDict>> {
+fn labels_of<'py>(py: Python<'py>, l: &rsmsh::Labels) -> PyResult<Bound<'py, PyDict>> {
     let solids = PyList::empty_bound(py);
     for s in &l.solids {
         let d = PyDict::new_bound(py);
@@ -201,7 +213,7 @@ fn labels_of<'py>(py: Python<'py>, l: &rapidmesh::Labels) -> PyResult<Bound<'py,
 
 fn log_list<'py, 'a>(
     py: Python<'py>,
-    log: impl IntoIterator<Item = &'a rapidmesh::Event>,
+    log: impl IntoIterator<Item = &'a rsmsh::Event>,
 ) -> PyResult<Bound<'py, PyList>> {
     let out = PyList::empty_bound(py);
     for e in log {
@@ -245,9 +257,9 @@ fn face_surfaces<'py>(py: Python<'py>, faces: &[SurfaceFace]) -> Bound<'py, PyAr
 /// face without a carrier).
 fn surfaces<'py>(
     py: Python<'py>,
-    kinds: &[Option<rapidmesh::Surface>],
+    kinds: &[Option<rsmsh::Surface>],
 ) -> PyResult<Bound<'py, PyList>> {
-    use rapidmesh::Surface as K;
+    use rsmsh::Surface as K;
     let out = PyList::empty_bound(py);
     for k in kinds {
         let d = PyDict::new_bound(py);
@@ -338,8 +350,8 @@ fn options<T: serde::de::DeserializeOwned>(d: &Bound<'_, PyDict>) -> PyResult<T>
 }
 
 /// The element order 1 or 2.
-fn order_of(order: u8) -> PyResult<rapidmesh::Order> {
-    rapidmesh::Order::try_from(order).map_err(PyValueError::new_err)
+fn order_of(order: u8) -> PyResult<rsmsh::Order> {
+    rsmsh::Order::try_from(order).map_err(PyValueError::new_err)
 }
 
 /// A value from any Python object (a name, a list, a dict).
@@ -384,11 +396,11 @@ fn solid(s: Solid) -> (u32, u32) {
     (s.region, s.index)
 }
 
-/// The geometry builder (`rapidmesh::Geometry`). A `None` argument takes
+/// The geometry builder (`rsmsh::Geometry`). A `None` argument takes
 /// the default of the Rust shape.
 #[pyclass(name = "Geometry")]
 struct PyGeometry {
-    g: rapidmesh::Geometry,
+    g: rsmsh::Geometry,
 }
 
 impl PyGeometry {
@@ -428,7 +440,7 @@ impl PyGeometry {
     #[new]
     #[pyo3(signature = (maxh=None, grading=None))]
     fn new(maxh: Option<f64>, grading: Option<f64>) -> PyGeometry {
-        let mut g = rapidmesh::Geometry::new(maxh);
+        let mut g = rsmsh::Geometry::new(maxh);
         if let Some(k) = grading {
             g.set_grading(k);
         }
@@ -449,7 +461,7 @@ impl PyGeometry {
         self.g.set_tol(tol);
     }
 
-    /// A solid of kind `kind` (see `rapidmesh::shapes::Shape::of_kind`)
+    /// A solid of kind `kind` (see `rsmsh::shapes::Shape::of_kind`)
     /// from its fields by name; the fields not given take the Rust defaults.
     #[pyo3(signature = (kind, fields, maxh=None, void=false))]
     fn add_solid(
@@ -464,7 +476,7 @@ impl PyGeometry {
         self.put(shape, maxh, void)
     }
 
-    /// A sheet of kind `kind` (see `rapidmesh::shapes::Sheet::of_kind`)
+    /// A sheet of kind `kind` (see `rsmsh::shapes::Sheet::of_kind`)
     /// from its fields by name.
     #[pyo3(signature = (kind, fields, tag, maxh=None))]
     fn add_sheet(
@@ -504,11 +516,11 @@ impl PyGeometry {
     #[pyo3(signature = (path, maxh=None))]
     fn import_step(
         &mut self,
+        py: Python<'_>,
         path: std::path::PathBuf,
         maxh: Option<f64>,
     ) -> PyResult<Vec<(u32, u32)>> {
-        self.g
-            .import_step(path, maxh)
+        run(py, || self.g.import_step(path, maxh))?
             .map(|v| v.into_iter().map(solid).collect())
             .map_err(py_err)
     }
@@ -587,11 +599,16 @@ impl PyGeometry {
 
     /// The sheet `target` (index, tag) as its exact boolean `op` ("union",
     /// "difference" or "intersection") with every tool, in one plane.
-    fn sheet_boolean(&mut self, op: &str, target: (u32, u32), tools: Vec<(u32, u32)>) -> PyResult<()> {
+    fn sheet_boolean(
+        &mut self,
+        op: &str,
+        target: (u32, u32),
+        tools: Vec<(u32, u32)>,
+    ) -> PyResult<()> {
         let op = match op {
-            "union" => rapidmesh::BoolOp::Union,
-            "difference" => rapidmesh::BoolOp::Difference,
-            "intersection" => rapidmesh::BoolOp::Intersection,
+            "union" => rsmsh::BoolOp::Union,
+            "difference" => rsmsh::BoolOp::Difference,
+            "intersection" => rsmsh::BoolOp::Intersection,
             _ => {
                 return Err(PyValueError::new_err(format!(
                     "op must be 'union', 'difference' or 'intersection', not {op:?}"
@@ -672,8 +689,8 @@ impl PyGeometry {
         factor: Option<f64>,
         h_min: Option<f64>,
     ) -> PyResult<Bound<'py, PyArray1<i64>>> {
-        let d = rapidmesh::Dorfler::default();
-        let d = rapidmesh::Dorfler {
+        let d = rsmsh::Dorfler::default();
+        let d = rsmsh::Dorfler {
             theta: theta.unwrap_or(d.theta),
             factor: factor.unwrap_or(d.factor),
             h_min: h_min.unwrap_or(d.h_min),
@@ -683,8 +700,8 @@ impl PyGeometry {
         Ok(m.into_pyarray_bound(py))
     }
 
-    fn resolve(&self, scope: &PyScope) -> PyResult<Vec<u32>> {
-        self.g.resolve(&scope.scope).map_err(py_err)
+    fn resolve(&self, py: Python<'_>, scope: &PyScope) -> PyResult<Vec<u32>> {
+        run(py, || self.g.resolve(&scope.scope))?.map_err(py_err)
     }
 
     fn set_maxh_on(&mut self, scope: &PyScope, h: f64) -> PyResult<()> {
@@ -702,39 +719,35 @@ impl PyGeometry {
     #[pyo3(signature = (master, slave, shift=None))]
     fn periodic(
         &mut self,
+        py: Python<'_>,
         master: &PyScope,
         slave: &PyScope,
         shift: Option<V3>,
     ) -> PyResult<(f64, f64, f64)> {
-        let t = self
-            .g
-            .periodic(&master.scope, &slave.scope, shift)
-            .map_err(py_err)?;
+        let t = run(py, || self.g.periodic(&master.scope, &slave.scope, shift))?.map_err(py_err)?;
         Ok((t[0], t[1], t[2]))
     }
 
     /// The region, face and edge topology of the current model.
-    fn topology(&self) -> PyResult<PyTopology> {
+    fn topology(&self, py: Python<'_>) -> PyResult<PyTopology> {
         Ok(PyTopology {
-            topo: self.g.topology().map_err(py_err)?,
+            topo: run(py, || self.g.topology())?.map_err(py_err)?,
         })
     }
 
-    /// A volume mesh; `opts` holds the `rapidmesh::MeshOptions` by name,
+    /// A volume mesh; `opts` holds the `rsmsh::MeshOptions` by name,
     /// the ones not given at their Rust defaults.
     fn mesh(&self, py: Python<'_>, opts: &Bound<'_, PyDict>) -> PyResult<PyMesh> {
         let opts: MeshOptions = options(opts)?;
-        let m = py.allow_threads(|| self.g.mesh(&opts)).map_err(py_err)?;
+        let m = run(py, || self.g.mesh(&opts))?.map_err(py_err)?;
         Ok(PyMesh { m })
     }
 
-    /// A surface mesh; `opts` holds the `rapidmesh::SurfaceOptions` by
+    /// A surface mesh; `opts` holds the `rsmsh::SurfaceOptions` by
     /// name.
     fn surface_mesh(&self, py: Python<'_>, opts: &Bound<'_, PyDict>) -> PyResult<PySurfaceMesh> {
         let opts: SurfaceOptions = options(opts)?;
-        let m = py
-            .allow_threads(|| self.g.surface_mesh(&opts))
-            .map_err(py_err)?;
+        let m = run(py, || self.g.surface_mesh(&opts))?.map_err(py_err)?;
         Ok(PySurfaceMesh { m })
     }
 }
@@ -742,7 +755,7 @@ impl PyGeometry {
 /// The region, face and edge topology of a model.
 #[pyclass]
 struct PyTopology {
-    topo: rapidmesh::Topology,
+    topo: rsmsh::Topology,
 }
 
 #[pymethods]
@@ -821,7 +834,7 @@ impl PyTopology {
 
 // ---- volume mesh ---------------------------------------------------------------
 
-/// A tetrahedral mesh (`rapidmesh::Mesh`).
+/// A tetrahedral mesh (`rsmsh::Mesh`).
 /// A mesh class with the accessors every mesh has (points, faces and their
 /// tags, regions, carriers and patches, point classes, labels, the run's
 /// timings and metrics, VTU output) and its own `methods`.
@@ -888,7 +901,7 @@ macro_rules! py_mesh {
 
 #[pyclass]
 struct PyMesh {
-    m: rapidmesh::Mesh,
+    m: rsmsh::Mesh,
 }
 
 py_mesh!(PyMesh {
@@ -975,7 +988,7 @@ py_mesh!(PyMesh {
     }
 
     fn diagnostics<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
-        let dg = py.allow_threads(|| self.m.diagnostics());
+        let dg = run(py,|| self.m.diagnostics())?;
         let (q, mq) = (&dg.mesh, &dg.mesh.quality);
         let d = PyDict::new_bound(py);
         d.set_item("n_tets", mq.n_tets)?;
@@ -1126,16 +1139,16 @@ py_mesh!(PyMesh {
     #[pyo3(signature = (name, order=1))]
     fn viewer_json(&self, py: Python<'_>, name: &str, order: u8) -> PyResult<String> {
         let order = order_of(order)?;
-        Ok(py.allow_threads(|| self.m.viewer_json(name, order)))
+        run(py,|| self.m.viewer_json(name, order))
     }
 });
 
 // ---- surface mesh --------------------------------------------------------------
 
-/// A surface mesh (`rapidmesh::SurfaceMesh`).
+/// A surface mesh (`rsmsh::SurfaceMesh`).
 #[pyclass]
 struct PySurfaceMesh {
-    m: rapidmesh::SurfaceMesh,
+    m: rsmsh::SurfaceMesh,
 }
 
 py_mesh!(PySurfaceMesh {
@@ -1228,8 +1241,8 @@ fn dorfler_mark<'py>(
     eta: Vec<f64>,
     theta: Option<f64>,
 ) -> Bound<'py, PyArray1<i64>> {
-    let theta = theta.unwrap_or(rapidmesh::Dorfler::default().theta);
-    let m: Vec<i64> = rapidmesh::dorfler_mark(&eta, theta)
+    let theta = theta.unwrap_or(rsmsh::Dorfler::default().theta);
+    let m: Vec<i64> = rsmsh::dorfler_mark(&eta, theta)
         .iter()
         .map(|&i| i as i64)
         .collect();
@@ -1240,15 +1253,13 @@ fn dorfler_mark<'py>(
 /// groups as the names; no remeshing.
 #[pyfunction]
 fn load_msh(path: &str) -> PyResult<PyMesh> {
-    rapidmesh::load_msh(path)
-        .map(|m| PyMesh { m })
-        .map_err(py_err)
+    rsmsh::load_msh(path).map(|m| PyMesh { m }).map_err(py_err)
 }
 
 /// A STEP file read: its bodies and the length of its unit in metres.
 #[pyclass(name = "Step")]
 struct PyStep {
-    step: rapidmesh::Step,
+    step: rsmsh::Step,
 }
 
 #[pymethods]
@@ -1267,8 +1278,8 @@ impl PyStep {
 
 /// The bodies of the STEP file at `path` and its unit, read once.
 #[pyfunction]
-fn read_step(path: &str) -> PyResult<PyStep> {
-    rapidmesh::read_step(path)
+fn read_step(py: Python<'_>, path: &str) -> PyResult<PyStep> {
+    run(py, || rsmsh::read_step(path))?
         .map(|step| PyStep { step })
         .map_err(py_err)
 }
@@ -1278,7 +1289,7 @@ fn read_step(path: &str) -> PyResult<PyStep> {
 #[pyfunction]
 #[pyo3(signature = (level=None))]
 fn set_log_level(level: Option<&str>) {
-    rapidmesh::set_log_level(level.and_then(rapidmesh::LogLevel::parse));
+    rsmsh::set_log_level(level.and_then(rsmsh::LogLevel::parse));
 }
 
 /// The union of planar polygons, each `(outer, holes)`, into connected shapes
@@ -1287,7 +1298,7 @@ fn set_log_level(level: Option<&str>) {
 fn polygon_union(
     polygons: Vec<(Vec<[f64; 2]>, Vec<Vec<[f64; 2]>>)>,
 ) -> Vec<(Vec<[f64; 2]>, Vec<Vec<[f64; 2]>>)> {
-    rapidmesh::polygon_union(&polygons)
+    rsmsh::polygon_union(&polygons)
 }
 
 #[pymodule]
@@ -1303,6 +1314,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(read_step, m)?)?;
     m.add_function(wrap_pyfunction!(polygon_union, m)?)?;
     m.add_function(wrap_pyfunction!(dorfler_mark, m)?)?;
+    m.add_function(wrap_pyfunction!(set_threads, m)?)?;
     m.add_function(wrap_pyfunction!(set_log_level, m)?)?;
     Ok(())
 }

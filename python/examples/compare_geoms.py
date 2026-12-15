@@ -4,7 +4,7 @@ Each :class:`CompareGeom` describes a single shape by its concrete dimensions
 and gives two builders that produce the *same* geometry at the *same* target
 size:
 
-- ``build_rapidmesh()``  -> an unmeshed :class:`rapidmesh.Geometry`
+- ``build_rsmsh()``  -> an unmeshed :class:`rsmsh.Geometry`
 - ``build_gmsh()``       -> builds into the live gmsh OCC model (the caller
   owns ``gmsh.initialize``/``finalize`` and the mesh-size options)
 
@@ -269,11 +269,11 @@ def _g_via(occ):
     gmsh.model.addPhysicalGroup(3, conductor_vols, tag=2, name="conductor")
 
 
-# --------------------------------------------------------- rapidmesh builders
+# --------------------------------------------------------- rsmsh builders
 
 
 def _r_sphere():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.28)
     # icosphere (geodesic): isotropic, no pole rings, like gmsh/tetgen
     g.label(g.icosphere(1.0, subdivisions=2), "sphere")
@@ -281,7 +281,7 @@ def _r_sphere():
 
 
 def _r_cylinder():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.25)
     # uniform barrel grid (even surface distribution) vs ring strips
     g.label(g.cylinder(0.7, 2.0, segments=24, uniform=True), "cylinder")
@@ -289,14 +289,14 @@ def _r_cylinder():
 
 
 def _r_torus():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.25)
     g.label(g.torus(1.0, 0.35, segments=28, tube_segments=14), "torus")
     return g
 
 
 def _r_drilled_block():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.25)
     g.label(g.box(2.0, 2.0, 1.0, position=(-1.0, -1.0, -0.5)), "block")
     g.label(g.cylinder(0.5, 1.2, position=(0, 0, -0.6), segments=20,
@@ -305,7 +305,7 @@ def _r_drilled_block():
 
 
 def _r_fused_spheres():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.30)
     g.label(g.icosphere(0.7, position=(-0.55, 0, 0), subdivisions=2), "a")
     g.label(g.icosphere(0.7, position=(0.55, 0, 0), subdivisions=2), "b")
@@ -313,7 +313,7 @@ def _r_fused_spheres():
 
 
 def _r_bracket():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.15)
     g.label(g.box(2.0, 1.2, 0.3, position=(-1.0, -0.6, 0.0)), "plate")
     for x in (-0.6, 0.6):
@@ -323,7 +323,7 @@ def _r_bracket():
 
 
 def _r_gear():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.16)
     pts = _gear_profile()
     bore = _circle(32, 0.35)
@@ -332,7 +332,7 @@ def _r_gear():
 
 
 def _r_blob():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.16)
     verts, tris = _read_stl_arrays(ensure_blob_stl())
     g.label(g.mesh_solid(verts, tris), "blob")
@@ -340,12 +340,12 @@ def _r_blob():
 
 
 # multi-region: a later solid carves its region out of the earlier one, leaving
-# a conformal material interface (rapidmesh's core capability). gmsh gets the
+# a conformal material interface (rsmsh's core capability). gmsh gets the
 # same shared interface via OCC fragment; tetgen meshes the interface but has no
 # material model (single region).
 
 def _r_core_shell():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.28)
     g.label(g.box(2, 2, 2, position=(-1, -1, -1)), "shell")
     g.label(g.icosphere(0.6, subdivisions=2), "core")
@@ -353,7 +353,7 @@ def _r_core_shell():
 
 
 def _r_layered_substrate():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.30)
     g.label(g.box(3, 3, 1.5, position=(-1.5, -1.5, 0)), "air")
     g.label(g.box(3, 3, 0.5, position=(-1.5, -1.5, 0)), "substrate")
@@ -361,7 +361,7 @@ def _r_layered_substrate():
 
 
 def _r_nested_spheres():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.28)
     g.label(g.icosphere(1.0, subdivisions=2), "shell")
     g.label(g.icosphere(0.55, subdivisions=2), "core")
@@ -369,14 +369,14 @@ def _r_nested_spheres():
 
 
 def _r_box():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.30)
     g.label(g.box(1.6, 1.6, 1.6, position=(-0.8, -0.8, -0.8)), "box")
     return g
 
 
 def _r_cone():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.25)
     # gentle taper (a steep tip would re-introduce apex slivers)
     g.label(g.cone(0.8, 0.4, 2.0, position=(0, 0, -1.0), segments=24,
@@ -385,7 +385,7 @@ def _r_cone():
 
 
 def _r_via():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.25)
     g.label(g.box(2, 2, 1, position=(-1, -1, -0.5)), "substrate")
     g.label(g.cylinder(0.3, 1.4, position=(0, 0, -0.7), segments=20,
@@ -394,7 +394,7 @@ def _r_via():
 
 
 def _r_bunny():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.14)
     verts, tris = _read_stl_arrays(ensure_bunny_stl())
     g.label(g.mesh_solid(verts, tris), "bunny")
@@ -423,12 +423,12 @@ def _naca0012_points(chord: float, n: int):
 
 # A NACA 0012 wing as a through-hole in an air box (the external-aero / wind-
 # tunnel setup): the air is meshed AROUND the airfoil, whose curved skin is the
-# internal boundary. rapidmesh sweeps its analytic spline profile and refines the
+# internal boundary. rsmsh sweeps its analytic spline profile and refines the
 # air by the profile curvature (fine nose, coarse far field); gmsh cuts the same
 # OCC-spline airfoil from the box at a uniform size; tetgen meshes gmsh's surface
 # with a hole point inside the airfoil column.
 def _r_naca():
-    import rapidmesh as rm
+    import rsmsh as rm
     # grading 1.0: steeper than the 0.5 default so the fine LE/TE bands coarsen
     # fast into the far field (few tets) instead of a wide fine halo.
     g = rm.Geometry(maxh=0.4, grading=1.0)
@@ -458,7 +458,7 @@ def _g_naca(occ):
 
 
 def _r_hemisphere():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.2)
     g.label(g.icosphere(1.0, subdivisions=3), "dome")
     # carve the lower half: a circular edge appears between cap and flat disk
@@ -473,7 +473,7 @@ def _g_hemisphere(occ):
 
 
 def _r_tube():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.18)
     g.label(g.cylinder(0.8, 2.0, position=(0, 0, -1.0), segments=32, uniform=True), "tube")
     g.cylinder(0.45, 2.2, position=(0, 0, -1.1), segments=28, uniform=True, void=True)
@@ -487,7 +487,7 @@ def _g_tube(occ):
 
 
 def _r_capsule():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.2)
     cap = g.cylinder(0.6, 1.2, position=(0, 0, -0.6), segments=28, uniform=True)
     s1 = g.icosphere(0.6, position=(0, 0, -0.6), subdivisions=3)
@@ -508,7 +508,7 @@ _L_POLY = [(0.0, 0.0), (2.0, 0.0), (2.0, 0.6), (0.6, 0.6), (0.6, 2.0), (0.0, 2.0
 
 
 def _r_l_bracket():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.13)
     g.label(g.prism(_L_POLY, 0.6, position=(-1.0, -1.0, 0.0)), "lbracket")
     return g
@@ -523,7 +523,7 @@ def _g_l_bracket(occ):
 
 
 def _r_wedge():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.16)
     g.label(g.wedge(2.0, 1.0, 1.0, position=(-1.0, -0.5, 0.0), top_x=0.0), "wedge")
     return g
@@ -546,7 +546,7 @@ def _g_wedge(occ):
 
 
 def _r_fused_unequal():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.18)
     g.label(g.icosphere(0.8, position=(-0.4, 0, 0), subdivisions=3), "a")
     g.icosphere(0.5, position=(0.55, 0, 0), subdivisions=3)
@@ -560,7 +560,7 @@ def _g_fused_unequal(occ):
 
 
 def _r_tri_fused():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.18)
     g.label(g.icosphere(0.7, position=(0.0, 0.0, 0), subdivisions=3), "a")
     g.icosphere(0.7, position=(0.9, 0.0, 0), subdivisions=3)
@@ -575,7 +575,7 @@ def _g_tri_fused(occ):
 
 
 def _r_fused_chain():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.16)
     g.label(g.icosphere(0.6, position=(0.0, 0, 0), subdivisions=3), "a")
     for x in (0.8, 1.6, 2.4):
@@ -589,7 +589,7 @@ def _g_fused_chain(occ):
 
 
 def _r_fused_deep():
-    import rapidmesh as rm
+    import rsmsh as rm
     g = rm.Geometry(maxh=0.16)
     g.label(g.icosphere(0.8, position=(-0.3, 0, 0), subdivisions=3), "a")
     g.icosphere(0.8, position=(0.3, 0, 0), subdivisions=3)
@@ -603,14 +603,14 @@ def _g_fused_deep(occ):
 
 
 # ------------------------------------------------------- STEP (CAD files)
-# The same file for both: rapidmesh reads it itself, gmsh through OCC.
+# The same file for both: rsmsh reads it itself, gmsh through OCC.
 
-STEP_DIR = Path(__file__).resolve().parents[2] / "crates" / "rapidmesh-step" / "fixtures"
+STEP_DIR = Path(__file__).resolve().parents[2] / "crates" / "rsmsh-step" / "fixtures"
 
 
 def _r_step(name, h):
     def build():
-        import rapidmesh as rm
+        import rsmsh as rm
         g = rm.Geometry(maxh=h)
         g.import_step(STEP_DIR / f"{name}.step")
         return g
@@ -632,7 +632,7 @@ class CompareGeom:
     name: str
     category: str
     target_h: float
-    build_rapidmesh: Callable[[], "rm.Geometry"]
+    build_rsmsh: Callable[[], "rm.Geometry"]
     build_gmsh: Callable[[object], None]
     # Interior seed points for tetgen's -A (regionattrib) mechanism.
     # Each entry is (x, y, z, material_id). One seed per topological sub-volume
@@ -644,7 +644,7 @@ class CompareGeom:
     # add_hole: an airfoil-shaped void in an air box is a hole, not a region.
     hole_points: tuple = ()
     # gmsh curvature-adaptive sizing (elements per 2*pi of curvature; 0 = off,
-    # uniform). The fair counterpart to rapidmesh's adaptive mode for curved
+    # uniform). The fair counterpart to rsmsh's adaptive mode for curved
     # geometry (gmsh's native strength).
     gmsh_curvature: float = 0.0
 

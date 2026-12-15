@@ -3,7 +3,7 @@ builder feature (primitives, boolean cuts and overlap-unions, embedded
 sheets, sizing controls). The showcase site renders these and the bench
 harness meshes them, so this registry is the single source for both.
 
-Each builder returns an unmeshed :class:`rapidmesh.Geometry`; callers pick
+Each builder returns an unmeshed :class:`rsmsh.Geometry`; callers pick
 mesh parameters (the geometry's ``maxh`` defaults are tuned for a web-sized
 mesh of roughly 10k-60k tets).
 
@@ -18,7 +18,7 @@ import math
 from dataclasses import dataclass
 from typing import Callable
 
-import rapidmesh as rm
+import rsmsh as rm
 
 
 # ------------------------------------------------------------------ helpers

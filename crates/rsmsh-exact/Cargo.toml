@@ -1,0 +1,19 @@
+[package]
+name = "rsmsh-exact"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+geometry-predicates.workspace = true
+smallvec.workspace = true
+num-bigint.workspace = true
+num-traits.workspace = true
+
+[dev-dependencies]
+rsmsh-testutil.workspace = true
+num-rational = "0.4"
+
+[lints]
+workspace = true

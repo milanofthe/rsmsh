@@ -4,7 +4,7 @@ conforming boundary surface for a few curved cases, so the curved Lloyd
 in any 3D viewer. No volume mesh is built."""
 
 from pathlib import Path
-import rapidmesh as rm
+import rsmsh as rm
 
 
 def write_obj(sm, path: Path) -> None:

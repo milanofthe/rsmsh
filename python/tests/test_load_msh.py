@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-import rapidmesh as rm
+import rsmsh as rm
 
 
 def test_a_written_mesh_loads_back(tmp_path):
@@ -50,7 +50,7 @@ def test_gmsh_files_load(tmp_path):
 
 
 def test_written_tets_are_positive_for_gmsh(tmp_path):
-    """Read with a minimal MSH 4.1 parser, independent of rapidmesh: every
+    """Read with a minimal MSH 4.1 parser, independent of rsmsh: every
     tet has a positive volume in gmsh's convention."""
     g = rm.Geometry(maxh=0.4)
     g.sphere(1.0)

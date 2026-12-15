@@ -1,0 +1,35 @@
+exempt = ["python/python_src/*/_viewer_dist/**"]
+library = ["crates/*/src/**", "python/src/**", "python/python_src/**"]
+public = [
+    "crates/rsmsh/src/**",
+    "crates/rsmsh-brep/src/topology.rs",
+    "crates/rsmsh-csg/src/boolean.rs",
+    "crates/rsmsh-runtime/src/log.rs",
+    "crates/rsmsh-geom/src/plc.rs",
+    "crates/rsmsh-geom/src/polygon.rs",
+    "crates/rsmsh-geom/src/surface.rs",
+    "crates/rsmsh-step/src/lib.rs",
+    "crates/rsmsh-step/src/tessellate.rs",
+    "crates/rsmsh-tet/src/adapt.rs",
+    "crates/rsmsh-tet/src/diagnostics.rs",
+    "crates/rsmsh-tet/src/fidelity.rs",
+    "crates/rsmsh-tet/src/mesh.rs",
+    "crates/rsmsh-tet/src/params.rs",
+    "crates/rsmsh-tet/src/quality.rs",
+    "crates/rsmsh-topo/src/classes.rs",
+    "crates/rsmsh-topo/src/convention.rs",
+    "crates/rsmsh-topo/src/tet.rs",
+    "crates/rsmsh-topo/src/tri.rs",
+    "python/src/**",
+    "python/python_src/rsmsh/**",
+]
+
+[[reported]]
+check = "environment"
+match = '^crates/rsmsh-runtime/src/log\.rs: .*std::env::var_os\("RSMSH_LOG"\)'
+reason = "RSMSH_LOG is part of the documented interface of the library: python/README.md and the docs of rsmsh::set_log_level name it as the switch that streams the log to stderr."
+
+[[reported]]
+check = "print"
+match = '^crates/rsmsh-runtime/src/log\.rs: .*eprintln!\("\[\{at:8\.3\}s \{:>5\} \{stage\}\] \{message\}", level\.tag\(\)\);'
+reason = "This line is the live sink of the log, which prints only at or above the level that the caller set with set_log_level or RSMSH_LOG, so the caller controls the output."

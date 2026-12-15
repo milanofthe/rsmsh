@@ -1,6 +1,6 @@
 """Uniform tet-mesh quality, computed the same way for every mesher.
 
-The comparison showcase meshes one geometry with rapidmesh, gmsh and tetgen and
+The comparison showcase meshes one geometry with rsmsh, gmsh and tetgen and
 shows their quality side by side. To keep the numbers apples-to-apples we ignore
 each tool's own quality readout and recompute everything here from the bare
 ``(points, tets)`` with one set of formulas:

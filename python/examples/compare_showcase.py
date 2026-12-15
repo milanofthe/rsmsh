@@ -1,4 +1,4 @@
-"""The comparison geometries of ``compare_geoms.GEOMS`` meshed by rapidmesh, gmsh and
+"""The comparison geometries of ``compare_geoms.GEOMS`` meshed by rsmsh, gmsh and
 tetgen at the same target size, for the benchmarks in ``report/bench`` (``vs_gmsh.py``).
 
 tetgen has no CAD kernel, so it tetrahedralizes *gmsh's surface* of the same geometry.
@@ -20,9 +20,9 @@ from compare_geoms import CompareGeom
 # ------------------------------------------------------------------ meshers
 
 
-def mesh_rapidmesh(geom: CompareGeom):
-    """(points, tets, tet_regions, millis) from rapidmesh's native pipeline."""
-    g = geom.build_rapidmesh()
+def mesh_rsmsh(geom: CompareGeom):
+    """(points, tets, tet_regions, millis) from rsmsh's native pipeline."""
+    g = geom.build_rsmsh()
     t0 = time.perf_counter()
     m = g.mesh(maxh=geom.target_h)
     millis = (time.perf_counter() - t0) * 1e3
@@ -100,7 +100,7 @@ def mesh_gmsh(geom: CompareGeom):
         curv = getattr(geom, "gmsh_curvature", 0.0)
         if curv > 0.0:
             # Adaptive: let gmsh's curvature sizing resolve the geometry (its
-            # native strength), the fair counterpart to rapidmesh's adaptive
+            # native strength), the fair counterpart to rsmsh's adaptive
             # mode. MeshSizeMin must be small so curvature can refine below the
             # bulk target; Max stays the bulk size for the far field.
             gmsh.option.setNumber("Mesh.MeshSizeMin", h / 200.0)

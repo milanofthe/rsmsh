@@ -1,15 +1,16 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/rapidmesh-exact",
-    "crates/rapidmesh-geom",
-    "crates/rapidmesh-csg",
-    "crates/rapidmesh-brep",
-    "crates/rapidmesh-step",
-    "crates/rapidmesh-tet",
-    "crates/rapidmesh-topo",
-    "crates/rapidmesh",
-    "crates/rapidmesh-testutil",
+    "crates/rsmsh-runtime",
+    "crates/rsmsh-exact",
+    "crates/rsmsh-geom",
+    "crates/rsmsh-csg",
+    "crates/rsmsh-brep",
+    "crates/rsmsh-step",
+    "crates/rsmsh-tet",
+    "crates/rsmsh-topo",
+    "crates/rsmsh",
+    "crates/rsmsh-testutil",
 ]
 
 [workspace.package]
@@ -30,16 +31,18 @@ type_complexity = "allow"
 too_many_arguments = "allow"
 
 [workspace.dependencies]
-rapidmesh-exact = { path = "crates/rapidmesh-exact" }
-rapidmesh-geom = { path = "crates/rapidmesh-geom" }
-rapidmesh-testutil = { path = "crates/rapidmesh-testutil" }
-rapidmesh-csg = { path = "crates/rapidmesh-csg" }
-rapidmesh-step = { path = "crates/rapidmesh-step" }
-rapidmesh-brep = { path = "crates/rapidmesh-brep" }
-rapidmesh-tet = { path = "crates/rapidmesh-tet" }
-rapidmesh-topo = { path = "crates/rapidmesh-topo" }
+rsmsh-runtime = { path = "crates/rsmsh-runtime" }
+rsmsh-exact = { path = "crates/rsmsh-exact" }
+rsmsh-geom = { path = "crates/rsmsh-geom" }
+rsmsh-testutil = { path = "crates/rsmsh-testutil" }
+rsmsh-csg = { path = "crates/rsmsh-csg" }
+rsmsh-step = { path = "crates/rsmsh-step" }
+rsmsh-brep = { path = "crates/rsmsh-brep" }
+rsmsh-tet = { path = "crates/rsmsh-tet" }
+rsmsh-topo = { path = "crates/rsmsh-topo" }
 geometry-predicates = "0.3"
-rayon = "1"
+rspool = { git = "https://github.com/milanofthe/rspool", rev = "94a0218", version = "0.1.0" }
+rsprobe = { git = "https://github.com/milanofthe/rsprobe", rev = "4087a93", version = "0.1.0" }
 rustc-hash = "2"
 smallvec = { version = "1", features = ["union"] }
 num-bigint = "0.4"

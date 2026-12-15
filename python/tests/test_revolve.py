@@ -1,6 +1,6 @@
 import pytest
 
-import rapidmesh as rm
+import rsmsh as rm
 
 
 def test_revolved_profiles_mesh_clean():

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import math
 
-import rapidmesh as rm
+import rsmsh as rm
 
 mm = 1e-3
 um = 1e-6

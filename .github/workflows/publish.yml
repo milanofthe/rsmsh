@@ -1,14 +1,12 @@
 name: publish
 
-# Build the abi3 wheels (and sdist) for the rapidmesh Python package and
+# Build the abi3 wheels (and sdist) for the rsmsh Python package and
 # publish them to PyPI on a version tag. The maturin project lives in python/
 # and depends on the workspace crates via path; the full repo is checked out so
 # those path deps resolve.
 #
-# PyPI auth uses Trusted Publishing (OIDC): the publisher on PyPI is the public
-# repository milanofthe/rapidmesh with this workflow and the environment
-# "pypi", so releases are tagged there (report/public_snapshot.py writes its
-# tree). No API token secret is needed.
+# Before tagging a release, configure PyPI Trusted Publishing for the public
+# repository milanofthe/rsmsh, this workflow and the pypi environment.
 
 on:
   push:

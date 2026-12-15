@@ -1,0 +1,13 @@
+[package]
+name = "rsmsh-runtime"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+rsprobe.workspace = true
+rspool.workspace = true
+
+[lints]
+workspace = true

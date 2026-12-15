@@ -1,0 +1,20 @@
+[package]
+name = "rsmsh-tet"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+rsmsh-runtime.workspace = true
+rspool.workspace = true
+rsmsh-exact.workspace = true
+rsmsh-csg.workspace = true
+rsmsh-geom.workspace = true
+rsmsh-brep.workspace = true
+geometry-predicates.workspace = true
+rustc-hash.workspace = true
+smallvec.workspace = true
+
+[lints]
+workspace = true

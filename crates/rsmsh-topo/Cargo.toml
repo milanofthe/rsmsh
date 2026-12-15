@@ -1,0 +1,22 @@
+[package]
+name = "rsmsh-topo"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Analysis-ready cell-complex view of a mesh (incidence + element geometry), for FEM and FVM solvers."
+
+[features]
+default = []
+# Source adapters for the rsmsh mesher's own output types. Off by default so
+# external meshes can use topology and geometry without the mesher.
+mesher = ["dep:rsmsh-tet", "dep:rsmsh-geom"]
+
+[dependencies]
+rustc-hash.workspace = true
+rsmsh-tet = { workspace = true, optional = true }
+rsmsh-exact.workspace = true
+rsmsh-geom = { workspace = true, optional = true }
+
+[lints]
+workspace = true

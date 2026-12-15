@@ -4223,7 +4223,7 @@ L 860.917861 935.08
    </g>
   </g>
   <g id="text_80">
-   <!-- rapidmesh: the larger smallest angle on 26 of 27, median meshing time 0.49 of gmsh's -->
+   <!-- rsmsh: the larger smallest angle on 26 of 27, median meshing time 0.49 of gmsh's -->
    <g style="fill: #808891" transform="translate(9.36 13.246106) scale(0.11 -0.11)">
     <defs>
      <path id="Inter-Regular-2e" d="M 922 -41 
@@ -4352,7 +4352,7 @@ z
     </g>
    </g>
    <g id="text_82">
-    <!-- rapidmesh -->
+    <!-- rsmsh -->
     <g style="fill: #808891" transform="translate(861.929062 18.165469) scale(0.11 -0.11)">
      <use xlink:href="#Inter-Regular-72"/>
      <use xlink:href="#Inter-Regular-61" transform="translate(37.646484 0)"/>

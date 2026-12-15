@@ -1,22 +1,17 @@
-# rapidmesh
+# rsmsh
 
-Conforming tetrahedral and surface meshes for finite element and finite
-volume solvers, written in Rust. Solid primitives, STEP and STL/OBJ imports and
-exact CSG booleans build a non-manifold B-rep, which is meshed bottom-up:
-edges, then each face on its true surface, then each region on its own.
-Every material interface conforms by construction, thin layers cost only
-their surfaces, and the improvement aims at the smallest dihedral angle. The
-Rust crate is the whole mesher and embeds into any Rust program; the Python
-package is a thin layer over the same API.
+rsmsh generates conforming tetrahedral and surface meshes for finite element
+and finite volume solvers. The Rust and Python APIs use the same mesher.
 
-What a field solver needs comes with the mesh: edge and face topology with
-orientation signs, the geometric face or edge every mesh entity lies on,
-named sets for ports and boundary conditions, periodic point pairs for unit
-cells, gmsh MSH 4.1, VTU, OpenFOAM polyMesh (tets or polyhedral cells)
-and CalculiX/Abaqus output,
-second-order tets with their mid-edge nodes on the true geometry, and the
-finite volume quality (non-orthogonality, skewness) as `checkMesh` measures
-it.
+You can build a model from primitives, combine solids with boolean operations
+or import STEP, STL and OBJ files. The mesher samples each edge once and
+triangulates each face on its surface. Adjacent regions share the triangles
+at their interface.
+
+The mesh includes oriented edges and faces, material regions and named sets
+for ports and boundary conditions. It also retains the correspondence with
+the original geometry for periodic boundaries and second-order elements.
+You can export to Gmsh MSH 4.1, VTU, OpenFOAM or CalculiX and Abaqus.
 
 ![Cutaways from the validation corpus: boolean difference, two-region via, nested regions, torus, cylinder union, capsule](docs/figures/gallery.png)
 
@@ -26,21 +21,20 @@ More at [mesh.rapidpassives.org](https://mesh.rapidpassives.org).
 
 ## Benchmarks
 
-The figures are drawn from the saved benchmark runs (`report/bench/plots.py`,
-called by each benchmark when it saves), so they show the current state.
+These measurements were taken before the switch to rspool.
 
 **Against gmsh.** Both mesh the same geometries (primitives, booleans,
 multi-region assemblies, scans and CAD parts) at the same target size, gmsh
 with its default 3D algorithm and OpenCASCADE. Per geometry: the smallest
 dihedral angle, the meshing time and the tet count of each.
 
-![rapidmesh against gmsh: smallest dihedral angle, meshing time and tet count per geometry](docs/figures/vs_gmsh.svg)
+![rsmsh against gmsh: smallest dihedral angle, meshing time and tet count per geometry](docs/figures/vs_gmsh.svg)
 
 **CAD parts from STEP files.** The NIST test parts, vendor component models
 and assemblies, each at a twenty-fifth of its diagonal, gmsh with curvature
 sizing down to an eighth of that and a minute per file at most.
 
-![rapidmesh against gmsh on STEP files: smallest dihedral angle, meshing time and tet count per file](docs/figures/vs_gmsh_step.svg)
+![rsmsh against gmsh on STEP files: smallest dihedral angle, meshing time and tet count per file](docs/figures/vs_gmsh_step.svg)
 
 **Validation corpus.** From single primitives to RF assemblies, CAD parts and
 vendor component models from STEP files, scans and chip layouts: meshing
@@ -59,8 +53,8 @@ true one, on flat or quadratic elements.
 ## Rust
 
 ```rust
-use rapidmesh::shapes::{Cuboid, Sheet};
-use rapidmesh::{FaceFilter, Geometry, MeshOptions, Scope};
+use rsmsh::shapes::{Cuboid, Sheet};
+use rsmsh::{FaceFilter, Geometry, MeshOptions, Scope};
 
 let mut g = Geometry::new(Some(1.5));
 let air = g.add(Cuboid::new([10.0, 10.0, 13.6]))?;
@@ -80,18 +74,18 @@ let mesh = g.mesh(&MeshOptions::default())?;
 println!("{}", mesh.report());      // stage timings, worst element, warnings
 let sets = mesh.sets();             // cells, faces, edges per name
 let view = mesh.view();             // topology, classification, geometry
-mesh.write_msh("unit_cell.msh")?;   // physical groups from the names
+mesh.write_msh("unit_cell.msh", rsmsh::Order::Linear)?;
 ```
 
-The full example is `crates/rapidmesh/examples/unit_cell.rs`:
+The [unit cell example](crates/rsmsh/examples/unit_cell.rs) also exports the mesh to VTU.
 
 ```bash
-cargo run --release -p rapidmesh --example unit_cell
+cargo run --release -p rsmsh --example unit_cell
 ```
 
 A CAD part comes in with `g.import_step("part.step", None)?`, one solid per
 body of the file, each face on its true surface and each solid named as the
-file names its part. `rapidmesh::read_step` reads a file once with its unit,
+file names its part. `rsmsh::read_step` reads a file once with its unit,
 and `g.add_body` adds its bodies one by one.
 
 Sizing is hierarchical. A scope selects regions, geometric faces or
@@ -105,14 +99,34 @@ volume of every region and the area of every sheet within a given share of
 the true ones, on flat or on quadratic elements. The second-order mesh
 puts its mid-edge nodes on the true surfaces and curves.
 
+## Parallel execution and profiling
+
+A Rust caller can lend its [rspool](https://github.com/milanofthe/rspool)
+workers to the entire meshing call. Without a pool, the call runs on the
+current thread.
+
+```rust
+use rsmsh::{rspool, MeshOptions};
+
+let pool = rspool::held(4)?;
+let mesh = rspool::install(pool, || g.mesh(&MeshOptions::default()))?;
+```
+
+The mesh includes stage timings, statistics and events in `mesh.run`.
+With the `probe` feature enabled, the same stages appear as scopes in the
+caller's [rsprobe](https://github.com/milanofthe/rsprobe) context.
+The context also records the worker sections inside each stage.
+
 ## Python
 
+From the repository root, with Rust and Python installed, run the following command.
+
 ```bash
-pip install rapidmesh
+python -m pip install ./python
 ```
 
 ```python
-import rapidmesh as rm
+import rsmsh as rm
 
 g = rm.Geometry(maxh=0.4)
 g.box(4, 4, 2)
@@ -126,6 +140,7 @@ mesh.topology      # edges, faces, incidence with signs, classification
 mesh.sets()        # named cells, faces and edges
 ```
 
+Python uses the available parallelism by default. Call `rm.set_threads(4)` to use four threads.
 See [python/README.md](python/README.md) for the Python API.
 
 ## Pipeline
@@ -166,23 +181,24 @@ what to repair, instead of handing out a poor mesh.
 
 | Crate | Purpose |
 | --- | --- |
-| `rapidmesh` | The API: geometry, sizing, names, periodic pairs, meshes and their output |
-| `rapidmesh-exact` | Exact arithmetic: expansions, interval filters, implicit points, staged predicates |
-| `rapidmesh-geom` | Solid primitives, NURBS, STL/OBJ import, the tagged PLC |
-| `rapidmesh-csg` | Exact mesh arrangements, boolean expressions |
-| `rapidmesh-brep` | Non-manifold B-rep between CSG and the mesher |
-| `rapidmesh-step` | STEP files onto the model: Part 21 reader, geometry, topology |
-| `rapidmesh-tet` | The mesher: surface and volume stages, sizing fields, improvement |
-| `rapidmesh-topo` | Mesh topology, element geometry, classification, MSH, VTU and OpenFOAM output |
+| `rsmsh` | The API: geometry, sizing, names, periodic pairs, meshes and their output |
+| `rsmsh-runtime` | Worker scheduling, stage timings and run records |
+| `rsmsh-exact` | Exact arithmetic: expansions, interval filters, implicit points, staged predicates |
+| `rsmsh-geom` | Solid primitives, NURBS, STL/OBJ import, the tagged PLC |
+| `rsmsh-csg` | Exact mesh arrangements, boolean expressions |
+| `rsmsh-brep` | Non-manifold B-rep between CSG and the mesher |
+| `rsmsh-step` | STEP files onto the model: Part 21 reader, geometry, topology |
+| `rsmsh-tet` | The mesher: surface and volume stages, sizing fields, improvement |
+| `rsmsh-topo` | Mesh topology, element geometry, classification, MSH, VTU and OpenFOAM output |
 
 The Python extension lives in `python/` (PyO3 and maturin).
 
 ## License
 
-rapidmesh is dual licensed:
+rsmsh is dual licensed:
 
 - **Open source** under the [GNU Affero General Public License v3.0](LICENSE).
-  Software that embeds rapidmesh, including software offered over a network,
+  Software that embeds rsmsh, including software offered over a network,
   has to be released under the AGPL as well.
 - **Commercial license** for use in proprietary products and services
   without the AGPL obligations. Contact
@@ -191,7 +207,7 @@ rapidmesh is dual licensed:
 Versions up to 0.6.0 were published under the MIT license.
 
 Contributions are accepted under a contributor license agreement, so that
-rapidmesh can stay available under both licenses.
+rsmsh can stay available under both licenses.
 
 Consulting, integration and commercial support:
 [milanrother.com/consulting](https://milanrother.com/consulting/)

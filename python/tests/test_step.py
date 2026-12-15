@@ -1,9 +1,9 @@
 """STEP import through the Python API."""
 from pathlib import Path
 
-import rapidmesh as rm
+import rsmsh as rm
 
-STEP = Path(__file__).resolve().parents[2] / "crates" / "rapidmesh-step" / "fixtures"
+STEP = Path(__file__).resolve().parents[2] / "crates" / "rsmsh-step" / "fixtures"
 
 
 def test_step_assembly_gives_one_solid_per_body():

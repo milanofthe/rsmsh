@@ -2,7 +2,7 @@
 triangles, and every point on a master face has its image."""
 import numpy as np
 import pytest
-import rapidmesh as rm
+import rsmsh as rm
 
 
 def _cell():

@@ -3,7 +3,7 @@ requires = ["maturin>=1.5,<2.0"]
 build-backend = "maturin"
 
 [project]
-name = "rapidmesh"
+name = "rsmsh"
 version = "4.0.1"
 description = "Conforming tetrahedral and surface meshes for finite element and finite volume solvers, in Rust with a Python API."
 readme = "README.md"
@@ -31,17 +31,17 @@ dependencies = [
 ]
 
 # Optional window backend for Mesh.show(): a native window via pywebview (the
-# bundled viewer itself ships with the wheel). `pip install rapidmesh[viewer]`.
+# bundled viewer itself ships with the wheel). `pip install ./python[viewer]`.
 [project.optional-dependencies]
 viewer = ["pywebview>=4.0"]
 
 [project.urls]
 Homepage = "https://mesh.rapidpassives.org"
-Repository = "https://github.com/milanofthe/rapidmesh"
+Repository = "https://github.com/milanofthe/rsmsh"
 
 [tool.maturin]
 features = ["pyo3/extension-module"]
-module-name = "rapidmesh._native"
+module-name = "rsmsh._native"
 python-source = "python_src"
 # Ship the bundled interactive viewer (Mesh.show()) as package data.
-include = ["python_src/rapidmesh/_viewer_dist/**/*"]
+include = ["python_src/rsmsh/_viewer_dist/**/*"]

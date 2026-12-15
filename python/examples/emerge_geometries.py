@@ -8,7 +8,7 @@ would mark them. Dimensions follow the demos.
 
 import math
 
-import rapidmesh as rm
+import rsmsh as rm
 
 mm = 1e-3
 mil = 0.0254 * mm

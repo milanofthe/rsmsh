@@ -1,0 +1,26 @@
+[package]
+name = "rsmsh"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[features]
+probe = ["rsprobe/on"]
+
+[dependencies]
+rsmsh-runtime.workspace = true
+rsprobe.workspace = true
+rspool.workspace = true
+rustc-hash.workspace = true
+rsmsh-exact.workspace = true
+rsmsh-geom.workspace = true
+rsmsh-step.workspace = true
+rsmsh-brep.workspace = true
+rsmsh-tet.workspace = true
+rsmsh-topo = { workspace = true, features = ["mesher"] }
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

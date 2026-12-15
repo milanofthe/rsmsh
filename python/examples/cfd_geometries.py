@@ -7,7 +7,7 @@ unless the case is conjugate (heat sink), where the solid is a second region.
 
 import math
 
-import rapidmesh as rm
+import rsmsh as rm
 
 
 def naca_wing_tunnel() -> rm.Mesh:

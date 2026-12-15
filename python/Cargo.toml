@@ -1,19 +1,20 @@
 [package]
-name = "rapidmesh-python"
+name = "rsmsh-python"
 version = "4.0.1"
 edition = "2021"
 
 [lib]
-name = "rapidmesh"
+name = "rsmsh"
 crate-type = ["cdylib"]
 
 [dependencies]
-rapidmesh = { path = "../crates/rapidmesh" }
+rsmsh-runtime = { path = "../crates/rsmsh-runtime" }
+rsmsh = { path = "../crates/rsmsh" }
 pyo3 = { version = "0.22", features = ["extension-module", "abi3-py310"] }
 numpy = "0.22"
 serde = "1"
 pythonize = "0.22"
-rapidmesh-exact = { path = "../crates/rapidmesh-exact" }
+rsmsh-exact = { path = "../crates/rsmsh-exact" }
 mimalloc = { version = "0.1", default-features = false }
 
 [features]

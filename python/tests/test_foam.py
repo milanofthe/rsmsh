@@ -3,7 +3,7 @@ import re
 
 import numpy as np
 
-import rapidmesh as rm
+import rsmsh as rm
 
 
 def _read(path):

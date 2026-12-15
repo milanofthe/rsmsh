@@ -1,12 +1,12 @@
 """RF and EM structures (coax, waveguides, antennas, coils, transformers)
-built with the rapidmesh builder API.
+built with the rsmsh builder API.
 Regions stand for materials through their region tags, PEC traces through
 sheet tags. Run from the repo root:
 
     python python/examples/rf_geometries.py
 """
 
-import rapidmesh as rm
+import rsmsh as rm
 
 mm = 1e-3
 C0 = 299_792_458.0
@@ -159,7 +159,7 @@ def fss_unit_cell() -> rm.Mesh:
 
 
 # ---- magnetics: coils / transformers ----
-# Built from rapidmesh primitives (helix = round-wire swept tube, the hardest
+# Built from rsmsh primitives (helix = round-wire swept tube, the hardest
 # curved CSG; cylinder/torus cores; air box). Each conductor/core overlapping the
 # air box is a distinct material region -> curved multi-material interfaces, which
 # is exactly the EM use case (coils, transformers, inductors).

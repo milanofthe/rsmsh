@@ -1,4 +1,4 @@
-# rapidmesh
+# rsmsh
 
 Conforming tetrahedral and surface meshes for finite element and finite
 volume solvers. The mesher is written in Rust; this package is a thin layer over its
@@ -21,14 +21,23 @@ API, so everything here is also available to Rust programs.
 
 ## Install
 
+From the repository root, with Rust and Python installed, run the following command.
+
 ```bash
-pip install rapidmesh
+python -m pip install ./python
 ```
+
+## Threads
+
+The Python binding shares one pool across meshing calls. By default it uses
+the available parallelism. Call `rsmsh.set_threads(n)` to set the thread
+count for subsequent calls. Use `1` for serial execution and `0` to restore
+the default. In a process pool, set the count in each worker.
 
 ## Usage
 
 ```python
-import rapidmesh as rm
+import rsmsh as rm
 
 g = rm.Geometry(maxh=0.5)
 air = g.box(10, 10, 13.6)
@@ -138,7 +147,7 @@ mesh.diagnostics         # histogram, watertightness, fidelity, located defects
 mesh.log                 # [{level, stage, message, at}, ...]
 ```
 
-Set `RAPIDMESH_LOG=1` to stream the log to stderr while meshing.
+Set `RSMSH_LOG=1` to stream the log to stderr while meshing.
 
 A geometry the mesher cannot mesh raises `rm.MeshError` (a `ValueError`)
 whose message says where and what to repair: features far below the mesh
