@@ -57,10 +57,21 @@ and names the ports. Run it from the repository root.
 cargo run --release -p rapidmesh --example unit_cell
 ```
 
-## Benchmarks
+## STEP benchmarks
 
-The [benchmark figures](docs/README.md) compare mesh size, meshing time
-and the smallest dihedral angle on the same input geometries.
+These measurements compare a development build of rsmsh with Gmsh
+4.15.2 (HXT) on one thread of an AMD Ryzen 9 9900X. Each time is the
+median of three runs from STEP import to arrays of points, tetrahedra
+and region labels. The angle is the first percentile of the smallest
+dihedral angle in each tetrahedron.
+
+![Time, tetrahedron count and dihedral angles for eight STEP models](docs/figures/step.svg)
+
+Gmsh reported a periodic surface error on USB-C and exceeded the
+60 second limit on FTC 07. Both meshers used the same maximum size
+for each part. Mesh density and geometric accuracy can differ. The
+[benchmark notes](docs/README.md) include a breakdown by meshing stage
+and the measurements for each run.
 
 ## License
 
